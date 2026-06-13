@@ -293,6 +293,8 @@ body {
 .frame.single .viz-holder { height: min(78vh, 760px); }
 .frame.single.fixed { max-width: 720px; margin: 0 auto; }
 .frame.single.fixed .viz-holder { height: 820px; overflow: auto; }
+/* chord single view — give the diagram much more room so it renders large */
+.frame.single.chord.solo .viz-holder { height: min(90vh, 1000px); }
 
 /* loading shimmer */
 .loader {
@@ -324,6 +326,11 @@ body {
 .grid .frame { display: flex; flex-direction: column; }
 .grid .viz-holder { height: 440px; }
 .grid.cols-1 .viz-holder { height: min(72vh, 680px); }
+
+/* fixed-size sketches (viz-1): scale the whole canvas to fit the cell width.
+   JS sets the holder height + iframe transform; the full heatmap shows at once. */
+.grid.fixed .viz-holder { height: auto; overflow: hidden; }
+.grid.fixed .viz-holder iframe { width: 584px; height: 769px; transform-origin: top left; }
 
 /* compare legend */
 .cmp-legend {

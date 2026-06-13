@@ -21,6 +21,7 @@ const STAGES = [
     title: 'Emotion Heatmap', en: 'Time × Mood grid',
     desc: 'Two weeks of emotions logged hour by hour, each cell filled by mood and intensity. The texture of each day comes through in color.',
     type: 'person', fixed: true, light: true,
+    canvas: { w: 584, h: 769 },   // viz-1 draws a fixed-size canvas (not responsive)
     src: id => `reference/viz-1/${encodeURIComponent(id)}/index.html`,
   },
   {
@@ -236,7 +237,7 @@ function renderCompare(s) {
   $area.appendChild(legend(ids));
 
   const grid = document.createElement('div');
-  grid.className = 'grid cols-' + ids.length;
+  grid.className = 'grid cols-' + ids.length + (s.fixed ? ' fixed' : '');
   grid.style.setProperty('--cols', Math.min(ids.length, 2));
 
   ids.forEach(id => {
@@ -248,7 +249,30 @@ function renderCompare(s) {
     grid.appendChild(frame);
   });
   $area.appendChild(grid);
+
+  // Fixed-size canvases (viz-1) don't resize, so scale each to fit its cell —
+  // the whole heatmap shows at once, no scrolling.
+  if (s.fixed) {
+    requestAnimationFrame(fitFixedCells);
+    setTimeout(fitFixedCells, 250);          // re-fit after layout/font settles
+  }
 }
+
+/* Scale fixed-size sketch iframes to fit their grid cell width */
+function fitFixedCells() {
+  const cv = (STAGES[state.stage] && STAGES[state.stage].canvas) || { w: 584, h: 769 };
+  document.querySelectorAll('.grid.fixed .viz-holder').forEach(h => {
+    const iframe = h.querySelector('iframe');
+    if (!iframe || !h.clientWidth) return;
+    const k = h.clientWidth / cv.w;
+    iframe.style.width = cv.w + 'px';
+    iframe.style.height = cv.h + 'px';
+    iframe.style.transform = `scale(${k})`;
+    h.style.height = Math.round(cv.h * k) + 'px';
+  });
+}
+window.addEventListener('resize', fitFixedCells);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFixedCells);
 
 /* Chord type — a single chord-compare screen handles 1–4 people */
 function renderChord(s) {
@@ -267,7 +291,7 @@ function renderChord(s) {
   if (state.mode === 'compare') $area.appendChild(legend(ids));
 
   const frame = document.createElement('section');
-  frame.className = 'frame single';
+  frame.className = 'frame single chord' + (state.mode === 'single' ? ' solo' : '');
   const cap = document.createElement('div');
   cap.className = 'cap';
   cap.innerHTML = `
