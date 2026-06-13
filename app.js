@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════
-   WBYMH — 통합 셸 로직
-   단계 네비게이션 · 인물 선택 · 단일/비교 모드 · 해시 라우팅
-   원본 시각화(reference/**)는 iframe으로 그대로 임베드한다.
+   WBYMH — integrated shell logic
+   Stage navigation · person selection · single/compare mode · hash routing
+   Original visualizations (reference/**) are embedded as-is via iframe.
    ═══════════════════════════════════════════════════════════ */
 
-// ── 인물 (chord-compare 데이터의 users 순서를 따른다) ──────────
+// ── People (follows the `users` order in the chord-compare data) ──
 const PEOPLE = [
   { id: '윤기완', color: '#7d8df0' }, // periwinkle
   { id: '이승재', color: '#5ec9a7' }, // teal
@@ -14,47 +14,47 @@ const PEOPLE = [
 const ALL_IDS = PEOPLE.map(p => p.id);
 const colorOf = id => (PEOPLE.find(p => p.id === id) || {}).color || '#7d8df0';
 
-// ── 5단계 시각화 ──────────────────────────────────────────────
+// ── The five visualization stages ─────────────────────────────
 const STAGES = [
   {
     id: 'viz-1', no: '01',
-    title: '감정 히트맵', en: 'Emotion Heatmap',
-    desc: '2주간 시간대별로 남긴 감정과 그 강도를 한 칸씩 색으로 채운 기록. 하루하루의 결이 드러난다.',
+    title: 'Emotion Heatmap', en: 'Time × Mood grid',
+    desc: 'Two weeks of emotions logged hour by hour, each cell filled by mood and intensity. The texture of each day comes through in color.',
     type: 'person', fixed: true, light: true,
     src: id => `reference/viz-1/${encodeURIComponent(id)}/index.html`,
   },
   {
     id: 'viz-2', no: '02',
-    title: '장르 스트림', en: 'Top Tags · Streamgraph',
-    desc: '날마다 어떤 장르를 얼마나 들었는지, 흐르는 강물처럼 쌓아 올린 청취의 흐름.',
+    title: 'Genre Streamgraph', en: 'Top tags over time',
+    desc: 'How much of each genre was played day by day, stacked up like a flowing river to show the current of listening.',
     type: 'person',
     src: id => `reference/viz-2/${encodeURIComponent(id)}/index.html`,
   },
   {
     id: 'viz-3_1', no: '03',
-    title: 'BPM × 감정 점수', en: 'Tempo × Mood',
-    desc: '음악의 빠르기(BPM)와 그 시간대의 감정 점수를 교차한 히트맵. 어떤 템포에서 어떤 기분이었나.',
+    title: 'Tempo × Mood', en: 'BPM × Emotion score',
+    desc: 'A heatmap crossing the tempo (BPM) of the music with the emotion score of that hour. Which tempos went with which moods.',
     type: 'person',
     src: id => `reference/viz-3_1/${encodeURIComponent(id)}/index.html`,
   },
   {
     id: 'viz-3_2', no: '04',
-    title: '장르 × 감정 점수', en: 'Genre × Mood',
-    desc: '장르 태그와 감정 점수를 교차한 히트맵. 특정 장르를 들을 때의 기분이 농도로 보인다.',
+    title: 'Genre × Mood', en: 'Tag × Emotion score',
+    desc: 'A heatmap crossing genre tags with emotion scores. The mood that came with each genre shows up as density.',
     type: 'person',
     src: id => `reference/viz-3_2/${encodeURIComponent(id)}/index.html`,
   },
   {
     id: 'viz-final', no: '05',
-    title: '감정 × 음악 코드 다이어그램', en: 'Chord Diagram',
-    desc: '감정 6계열과 음악 무드·장르를 잇는 리본. 같은 시간대에 겹친 감정과 음악의 연결을 종합한다.',
+    title: 'Chord Diagram', en: 'Emotion × Music links',
+    desc: 'Ribbons connecting six emotion families to music moods and genres — a synthesis of how emotion and music overlapped in the same hours.',
     type: 'chord',
-    // chord-compare 는 ?users= 로 1~4인 패널을 모두 처리한다 (자체 연동 강조 + 비중 비교 바)
+    // chord-compare handles 1–4 panels via ?users= (with its own linked highlighting and share bars)
     src: ids => `reference/viz-final/chord-compare/index.html?users=${encodeURIComponent(ids.join(','))}`,
   },
 ];
 
-// ── 상태 ──────────────────────────────────────────────────────
+// ── State ─────────────────────────────────────────────────────
 const state = {
   stage: 0,
   mode: 'single',          // 'single' | 'compare'
@@ -68,7 +68,7 @@ const $info     = document.getElementById('stage-info');
 const $controls = document.getElementById('controls');
 const $area     = document.getElementById('stage-area');
 
-/* ── 해시 라우팅 ──────────────────────────────────────────────
+/* ── Hash routing ─────────────────────────────────────────────
    #stage=viz-3_1&mode=compare&p=윤기완,이승재                     */
 function readHash() {
   const h = location.hash.replace(/^#/, '');
@@ -93,7 +93,7 @@ function writeHash() {
   history.replaceState(null, '', '#' + q.toString());
 }
 
-/* ── 단계 스테퍼 ──────────────────────────────────────────── */
+/* ── Stage stepper ────────────────────────────────────────── */
 function renderStepper() {
   $stepper.innerHTML = '';
   STAGES.forEach((s, i) => {
@@ -108,7 +108,7 @@ function renderStepper() {
   });
 }
 
-/* ── 단계 정보 ────────────────────────────────────────────── */
+/* ── Stage info ───────────────────────────────────────────── */
 function renderInfo() {
   const s = STAGES[state.stage];
   $info.innerHTML = `
@@ -118,19 +118,19 @@ function renderInfo() {
     <p class="si-desc">${s.desc}</p>`;
 }
 
-/* ── 컨트롤 (모드 토글 + 인물 칩) ─────────────────────────── */
+/* ── Controls (mode toggle + person chips) ────────────────── */
 function renderControls() {
   const compare = state.mode === 'compare';
 
   const toggle = `
     <div class="mode-toggle" role="tablist">
-      <button class="mode-btn ${!compare ? 'active' : ''}" data-mode="single">단일 보기</button>
-      <button class="mode-btn ${compare ? 'active' : ''}" data-mode="compare">비교 보기</button>
+      <button class="mode-btn ${!compare ? 'active' : ''}" data-mode="single">Single</button>
+      <button class="mode-btn ${compare ? 'active' : ''}" data-mode="compare">Compare</button>
     </div>`;
 
   const chips = PEOPLE.map(p => {
     const on = compare ? state.compare.includes(p.id) : state.single === p.id;
-    // 비교 모드에서 마지막 2명 미만으로 줄이지 못하도록 잠금
+    // In compare mode, prevent dropping below 2 selected
     const lock = compare && on && state.compare.length <= 2;
     return `<button class="chip ${on ? 'on' : ''} ${lock ? 'disabled' : ''}"
               style="--c:${p.color}" data-id="${p.id}">
@@ -139,8 +139,8 @@ function renderControls() {
   }).join('');
 
   const hint = compare
-    ? '이름을 눌러 2~4명을 나란히 비교'
-    : '한 사람을 선택해 자세히 보기';
+    ? 'Tap names to compare 2–4 people side by side'
+    : 'Pick one person for a detailed view';
 
   $controls.innerHTML = `
     ${toggle}
@@ -159,7 +159,7 @@ function setMode(m) {
   if (m === state.mode) return;
   state.mode = m;
   if (m === 'compare' && state.compare.length < 2) {
-    // 단일에서 넘어올 때 합리적 기본값: 현재 인물 + 전체
+    // Sensible default when coming from single view: select everyone
     state.compare = ALL_IDS.slice();
   }
   if (m === 'single' && !state.single) state.single = state.compare[0] || ALL_IDS[0];
@@ -172,27 +172,27 @@ function togglePerson(id) {
   } else {
     const has = state.compare.includes(id);
     if (has) {
-      if (state.compare.length <= 2) return;           // 최소 2명 유지
+      if (state.compare.length <= 2) return;           // keep at least 2
       state.compare = state.compare.filter(x => x !== id);
     } else {
-      // 원래 순서를 유지하며 추가
+      // add while preserving the original order
       state.compare = ALL_IDS.filter(x => state.compare.includes(x) || x === id);
     }
   }
   update();
 }
 
-/* ── 시각화 영역 ──────────────────────────────────────────── */
+/* ── Stage area ───────────────────────────────────────────── */
 function vizHolder(src, { light } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'viz-holder' + (light ? ' light' : '');
   wrap.innerHTML = `
-    <div class="loader"><div class="spin"></div>불러오는 중…</div>
+    <div class="loader"><div class="spin"></div>Loading…</div>
     <iframe loading="lazy" src="${src}" title="visualization"></iframe>`;
   const loader = wrap.querySelector('.loader');
   const frame = wrap.querySelector('iframe');
   frame.addEventListener('load', () => loader.classList.add('hide'));
-  // 안전장치: 일정 시간 후 로더 숨김
+  // Fallback: hide the loader after a timeout
   setTimeout(() => loader.classList.add('hide'), 2500);
   return wrap;
 }
@@ -203,7 +203,7 @@ function capBar(id, src) {
   cap.innerHTML = `
     <span class="cap-left"><span class="dot" style="--c:${colorOf(id)}"></span>${id}</span>
     <span class="cap-right">
-      <a class="open-link" href="${src}" target="_blank" rel="noopener">원본 열기 ↗</a>
+      <a class="open-link" href="${src}" target="_blank" rel="noopener">Open original ↗</a>
     </span>`;
   return cap;
 }
@@ -211,7 +211,7 @@ function capBar(id, src) {
 function renderArea() {
   const s = STAGES[state.stage];
   $area.innerHTML = '';
-  // 리렌더 시 fade 재생
+  // Replay the fade animation on re-render
   void $area.offsetWidth;
   $area.style.animation = 'none'; requestAnimationFrame(() => ($area.style.animation = ''));
 
@@ -220,7 +220,7 @@ function renderArea() {
   return renderCompare(s);
 }
 
-/* 단일 보기 — person 타입 */
+/* Single view — person type */
 function renderSingle(s) {
   const src = s.src(state.single);
   const frame = document.createElement('section');
@@ -230,7 +230,7 @@ function renderSingle(s) {
   $area.appendChild(frame);
 }
 
-/* 비교 보기 — person 타입: N개의 iframe 그리드 */
+/* Compare view — person type: grid of N iframes */
 function renderCompare(s) {
   const ids = ALL_IDS.filter(id => state.compare.includes(id));
   $area.appendChild(legend(ids));
@@ -250,7 +250,7 @@ function renderCompare(s) {
   $area.appendChild(grid);
 }
 
-/* chord 타입 — chord-compare 한 화면이 1~4인을 모두 처리 */
+/* Chord type — a single chord-compare screen handles 1–4 people */
 function renderChord(s) {
   const ids = state.mode === 'compare'
     ? ALL_IDS.filter(id => state.compare.includes(id))
@@ -260,8 +260,8 @@ function renderChord(s) {
   const note = document.createElement('div');
   note.className = 'native-note';
   note.innerHTML = state.mode === 'compare'
-    ? '네 사람의 코드 다이어그램을 한 축에서 비교합니다. 한 패널의 <b>감정·태그·리본에 호버</b>하면 모든 패널이 함께 강조되고, 하단에 <b>사람별 비중</b>이 나란히 표시됩니다. (클릭 = 고정, ESC = 해제)'
-    : '<b>감정 계열(왼쪽)</b>과 <b>음악 무드·장르(오른쪽)</b>를 잇는 리본 다이어그램입니다. 호버하면 상세, 클릭하면 고정됩니다.';
+    ? 'Compare four people’s chord diagrams on one shared axis. <b>Hover an emotion, tag, or ribbon</b> in any panel and every panel highlights together, with each <b>person’s share</b> shown along the bottom. (Click = lock, ESC = release)'
+    : 'A ribbon diagram linking <b>emotion families (left)</b> with <b>music moods and genres (right)</b>. Hover for details, click to lock.';
   $area.appendChild(note);
 
   if (state.mode === 'compare') $area.appendChild(legend(ids));
@@ -272,11 +272,9 @@ function renderChord(s) {
   cap.className = 'cap';
   cap.innerHTML = `
     <span class="cap-left"><span class="dot"></span>${ids.join(' · ')}</span>
-    <span class="cap-right"><a class="open-link" href="${src}" target="_blank" rel="noopener">원본 열기 ↗</a></span>`;
+    <span class="cap-right"><a class="open-link" href="${src}" target="_blank" rel="noopener">Open original ↗</a></span>`;
   frame.appendChild(cap);
-  const holder = vizHolder(src);
-  holder.style.cssText = '';                 // chord는 항상 다크
-  frame.appendChild(holder);
+  frame.appendChild(vizHolder(src));      // chord is always dark
   $area.appendChild(frame);
 }
 
@@ -289,9 +287,9 @@ function legend(ids) {
   return el;
 }
 
-/* ── 통합 업데이트 ────────────────────────────────────────── */
+/* ── Unified update ───────────────────────────────────────── */
 function update() {
-  // chord 단계에서 단일 인물이 비어있지 않도록 보정
+  // Make sure the single person is never empty (used by the chord stage)
   if (!state.single) state.single = ALL_IDS[0];
   renderStepper();
   renderInfo();
@@ -300,7 +298,7 @@ function update() {
   writeHash();
 }
 
-/* ── 키보드: ←/→ 단계 이동, 1~5 단계 점프 ─────────────────── */
+/* ── Keyboard: ←/→ change stage, 1–5 jump to a stage ──────── */
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (e.key === 'ArrowRight') { state.stage = (state.stage + 1) % STAGES.length; update(); }
@@ -308,6 +306,6 @@ window.addEventListener('keydown', e => {
   else if (/^[1-5]$/.test(e.key)) { state.stage = +e.key - 1; update(); }
 });
 
-// ── 시작 ──────────────────────────────────────────────────────
+// ── Boot ──────────────────────────────────────────────────────
 readHash();
 update();
